@@ -91,7 +91,21 @@ function mouseDragged() {
   drawingLayer.stroke(hue, 90, 90);
   drawingLayer.line(pmouseX, pmouseY, mouseX, mouseY);
 
-  recordNote(mouseX, mouseY);
+  // Calculate the distance bewteen 2 mouse position
+  let distance = dist(pmouseX, pmouseY, mouseX, mouseY);
+
+  //Ensure to have one step and round up the number of points to record
+  let steps = max(1, ceil(distance));
+
+  // Record points to a line
+  for (let i = 0; i <= steps; i++) {
+
+    //Calculate intermediate position between two values
+    let x = lerp(pmouseX, mouseX, i / steps);
+    let y = lerp(pmouseY, mouseY, i / steps);
+    recordNote(mouseX, mouseY);
+  }
+
 }
 
 function drawMusicSheet() {
