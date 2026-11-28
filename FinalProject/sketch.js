@@ -90,6 +90,8 @@ function mouseDragged() {
   
   drawingLayer.stroke(hue, 90, 90);
   drawingLayer.line(pmouseX, pmouseY, mouseX, mouseY);
+
+  recordNote(mouseX, mouseY);
 }
 
 function drawMusicSheet() {
@@ -124,5 +126,25 @@ function drawMusicSheet() {
   for (let row = 0; row < notes.length; row++) {
     let y = row * rowHeight + rowHeight / 2;
     text(notes[row], 10, y);
+  }
+}
+
+//Convert the drawing coord into note
+function recordNote(x, y) {
+
+  let rowHeight = height / notes.length;
+
+  let columnWidth = width / timeColumns;
+
+  //Convert the drawing position into a column and row
+  let col = floor(x / columnWidth);
+  let row = floor(y / rowHeight);
+
+  // Check whether the position inside the grid
+  if (col >= 0 && col < timeColumns && row >= 0 && row < notes.length){
+      musicGrid[col][row] = true;
+
+      //for me to test the notes
+      console.log(col, "Note", notes[row]);
   }
 }
