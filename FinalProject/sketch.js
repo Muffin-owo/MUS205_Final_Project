@@ -273,8 +273,8 @@ function showInstructionScreen() {
   
   text('W: Increase volume     S: Decrease volume',
     width / 2, height / 2 + 100);
-
-  text('M: Change color and instrument',
+    
+  text('M: Change instrument     B: Back to main menu',
     width / 2, height / 2 + 135);
 
   // Create the back button
@@ -559,28 +559,24 @@ function playMelody() {
   startTime = audioCtx.currentTime + 0.1;
   endTime = startTime + timeColumns * beatDuration;
 
+  for (let col = 0; col < timeColumns; col++) {
 
-  for (let row = 0; row < notes.length; row++) {
-    let col = 0;
-    while (col < timeColumns) {
+    for (let row = 0; row < notes.length; row++) {
 
       //Skip the empty
       if (musicGrid[col][row] == false) {
-        col++;
         continue;
       }
-      let startColumn = col;
+
       let selectedInstrument = instrumentGrid[col][row];
 
-      while (col < timeColumns && musicGrid[col][row]&& instrumentGrid[col][row] == selectedInstrument) {
-        col++;
-      }
       //Calculate the starting time of the note
-      let noteStart = startTime + startColumn * beatDuration;
-      //Calculate the duration of the note
-      let duration = (col - startColumn) * beatDuration;
+      let noteStart = startTime + col * beatDuration;
 
-      playNote(row, noteStart, duration , selectedInstrument);
+      //Calculate the duration of the note
+      let duration = beatDuration;
+
+      playNote(row, noteStart, duration, selectedInstrument);
     }
   }
 }
@@ -621,7 +617,25 @@ function changeVolume(amount) {
   masterGain.gain.value = volume;
 }
 
-function keyPressed(event) {
+function keyPressed() {
+
+  //press b to back to the main menu
+  if (key == 'b' || key == 'B') {
+
+    //Stop the melody if it is playing
+    if (melodyPlaying) {
+      audioCtx.close();
+      audioCtx = null;
+      masterGain = null;
+      melodyPlaying = false;
+    }
+
+    isPlaying = false;
+    showInstructions = false;
+
+    return;
+  }
+
 
   if (!isPlaying) return;
 
@@ -654,4 +668,6 @@ function keyPressed(event) {
   if (key == 'm' || key == 'M') {
     instrumentIndex = (instrumentIndex + 1) % instrumentNames.length;
   } 
+
+  
 }
