@@ -28,9 +28,95 @@ let noteFrequencies = {
 };
 
 
-//Store different sound modes
-let soundModes = ['sine', 'triangle', 'square', 'sawtooth'];
-let modeIndex = 1;
+//Store different instruments
+const instruments = {
+  piano: {
+    harmonics: [1, 2, 3, 4, 5],
+    amplitudes: [1, 0.4, 0.18, 0.08, 0.03],
+    attack: 0.01,
+    decay: 2.0
+  },
+
+  guitar: {
+    harmonics: [1, 2, 3, 4, 5, 6],
+    amplitudes: [1, 0.5, 0.25, 0.15, 0.08, 0.04],
+    attack: 0.005,
+    decay: 1.2
+  },
+
+  violin: {
+    harmonics: [1, 2, 3, 4, 5, 6, 7, 8],
+    amplitudes: [1, 0.7, 0.5, 0.4, 0.3, 0.2, 0.15, 0.1],
+    attack: 0.12,
+    decay: 1.8
+  },
+
+  drum: {
+    harmonics: [1, 1.5, 2.3, 3.7, 5.2],
+    amplitudes: [1, 0.8, 0.5, 0.3, 0.15],
+    attack: 0.001,
+    decay: 0.3
+  },
+
+  trumpet: {
+    harmonics: [1, 2, 3, 4, 5, 6, 7],
+    amplitudes: [1, 0.9, 0.7, 0.5, 0.35, 0.2, 0.1],
+    attack: 0.05,
+    decay: 1.0
+  },
+
+  bass: {
+    harmonics: [1, 2, 3, 4],
+    amplitudes: [1, 0.35, 0.15, 0.05],
+    attack: 0.01,
+    decay: 1.3
+  },
+
+  flute: {
+    harmonics: [1, 2, 3, 4],
+    amplitudes: [1, 0.15, 0.05, 0.02],
+    attack: 0.08,
+    decay: 1.5
+  },
+
+  bell: {
+    harmonics: [1, 2.76, 5.4, 8.93],
+    amplitudes: [1, 0.5, 0.25, 0.12],
+    attack: 0.002,
+    decay: 3.0
+  },
+
+  triangle: {
+    harmonics: [1, 2.4, 4.1, 6.8, 9.2],
+    amplitudes: [1, 0.8, 0.5, 0.3, 0.2],
+    attack: 0.001,
+    decay: 2.5
+  }
+};
+
+//Store the instrument names
+let instrumentNames = [
+  'piano', 'guitar', 'violin',
+  'drum', 'trumpet', 'bass',
+  'flute', 'bell', 'triangle'
+];
+
+//Store the instrument colors
+const instrumentColors = [
+  [255, 0, 0],     // Piano - Red
+  [0, 0, 255],     // Guitar - Blue
+  [255, 255, 0],   // Violin - Yellow
+  [255, 165, 0],   // Drum - Orange
+  [255, 215, 0],   // Trumpet - Gold
+  [128, 0, 128],   // Bass - Purple
+  [0, 128, 0],     // Flute - Green
+  [0, 255, 255],   // Bell - Cyan
+  [255, 192, 203]  // Triangle - Pink
+];
+
+
+let instrumentIndex = 0;
+let instrumentGrid = [];
 
 //Number of time divisions
 const timeColumns = 32;
@@ -55,16 +141,18 @@ function setup() {
 
   //create layer for user drawing
   drawingLayer = createGraphics(width, height);
-  drawingLayer.colorMode(HSB, 360, 100, 100);
+  drawingLayer.colorMode(RGB, 255);
   drawingLayer.strokeWeight(10);
 
 
   // Create an empty musical grid
   for (let col = 0; col < timeColumns; col++) {
     musicGrid[col] = [];
+    instrumentGrid[col] = [];
 
     for (let row = 0; row < notes.length; row++) {
       musicGrid[col][row] = false;
+      instrumentGrid[col][row] = -1;
     }
   }
 }
@@ -115,7 +203,23 @@ function draw() {
   }
 
   text('Volume: ' + round(volume / maxVolume * 100) + '%', width - 20, 45);
-  text('Sound Mode: ' + soundModes[modeIndex], width - 20, 70);
+  text('Instrument: ' + instrumentNames[instrumentIndex], width - 20, 70);
+
+  //display color
+  push();
+
+  colorMode(RGB, 255);
+
+  let r = instrumentColors[instrumentIndex][0];
+  let g = instrumentColors[instrumentIndex][1];
+  let b = instrumentColors[instrumentIndex][2];
+
+  fill(r, g, b);
+
+  rectMode(CORNER);
+  rect(width - 40, 100, 20, 20);
+
+  pop();
 }
 
 function showStartScreen() {
@@ -170,7 +274,7 @@ function showInstructionScreen() {
   text('W: Increase volume     S: Decrease volume',
     width / 2, height / 2 + 100);
 
-  text('M: Change sound mode',
+  text('M: Change color and instrument',
     width / 2, height / 2 + 135);
 
   // Create the back button
@@ -234,10 +338,11 @@ function mouseDragged() {
   //Draw when eraser mode is disabled
   if (!eraserMode) {
 
-    //pick a hue from 0 to 359
-    const hue = ((mouseX - mouseY) % 360 + 360) % 360;
+    let r = instrumentColors[instrumentIndex][0];
+    let g = instrumentColors[instrumentIndex][1];
+    let b = instrumentColors[instrumentIndex][2];
 
-    drawingLayer.stroke(hue, 90, 90);
+    drawingLayer.stroke(r, g, b);
     drawingLayer.line(pmouseX, pmouseY, mouseX, mouseY);
   }
 
@@ -312,9 +417,10 @@ function recordNote(x, y) {
       } else {
 
       musicGrid[col][row] = true;
+      instrumentGrid[col][row] = instrumentIndex;
 
       //for me to test the notes
-      console.log(col, "Note", notes[row]);
+      //console.log(col, "Note", notes[row]);
     }
   }
 }
@@ -330,6 +436,7 @@ function eraseNote(col, row) {
 
   //Remove the note
   musicGrid[col][row] = false;
+  instrumentGrid[col][row] = -1;
 
   //Erase the drawing 
   drawingLayer.erase();
@@ -364,26 +471,80 @@ function getFrequency(row) {
   return noteFrequencies[note];
 }
 
-function playNote(row, startTime, duration) {
+/*Generate By AI (function playNote) */
+function playNote(row, startTime, duration, selectedInstrument) {
 
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-
-  //Set the type of the music
-  //https://developer.mozilla.org/en-US/docs/Web/API/OscillatorNode/type
-  osc.type = soundModes[modeIndex];
+  const instrumentName = instrumentNames[selectedInstrument];
+  const instrument = instruments[instrumentName];
 
   //Set the frequency
-  osc.frequency.value = getFrequency(row);
+  let frequency = getFrequency(row);
 
-  //Set the Volume
-  gain.gain.value = 0.5;
-  osc.connect(gain);
-  gain.connect(masterGain);
+  if (instrumentName === 'bass') {
+    frequency /= 2;
+  }
 
-  // Start and stop
-  osc.start(startTime);
-  osc.stop(startTime + duration);
+  if (instrumentName === 'drum') {
+    frequency = 150;
+  }
+
+  if (instrumentName === 'triangle') {
+    frequency = 800;
+  }
+
+  //Normalize the amplitude
+  const totalAmplitude = instrument.amplitudes.reduce(
+    (sum, value) => sum + value, 0
+  );
+
+  //Create multiple oscillators
+  for (let i = 0; i < instrument.harmonics.length; i++) {
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    //Set the waveform
+    osc.type = 'sine';
+
+    // Set the frequency
+    osc.frequency.value =
+      frequency * instrument.harmonics[i];
+
+    // Set the volume
+    const amplitude =
+      instrument.amplitudes[i] / totalAmplitude / notes.length;
+
+    // Set the attack and decay
+    const attack = Math.min(instrument.attack, duration / 2);
+
+    const decay = Math.min(
+      instrument.decay / (1 + i * 0.25),
+      duration - attack
+    );
+
+    const endTime = startTime + attack + decay;
+
+    // Volume envelope
+    gain.gain.setValueAtTime(0, startTime);
+
+    gain.gain.linearRampToValueAtTime(
+      amplitude,
+      startTime + attack
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+      0.00001,
+      endTime
+    );
+
+    // Connect to your master volume
+    osc.connect(gain);
+    gain.connect(masterGain);
+
+    // Start and stop
+    osc.start(startTime);
+    osc.stop(endTime);
+  }
 }
 
 function playMelody() {
@@ -409,7 +570,9 @@ function playMelody() {
         continue;
       }
       let startColumn = col;
-      while (col < timeColumns && musicGrid[col][row]) {
+      let selectedInstrument = instrumentGrid[col][row];
+
+      while (col < timeColumns && musicGrid[col][row]&& instrumentGrid[col][row] == selectedInstrument) {
         col++;
       }
       //Calculate the starting time of the note
@@ -417,7 +580,7 @@ function playMelody() {
       //Calculate the duration of the note
       let duration = (col - startColumn) * beatDuration;
 
-      playNote(row, noteStart, duration);
+      playNote(row, noteStart, duration , selectedInstrument);
     }
   }
 }
@@ -444,6 +607,7 @@ function clearDrawing() {
   for (let col = 0; col < timeColumns; col++) {
     for (let row = 0; row < notes.length; row++) {
       musicGrid[col][row] = false;
+      instrumentGrid[col][row] = -1;
     }
   }
 }
@@ -486,8 +650,8 @@ function keyPressed(event) {
     changeVolume(-0.1);
   }
 
-  //press m to change the sound mode
+  //press m to change the color and instrument  
   if (key == 'm' || key == 'M') {
-    modeIndex = (modeIndex + 1) % soundModes.length;
-}
+    instrumentIndex = (instrumentIndex + 1) % instrumentNames.length;
+  } 
 }
