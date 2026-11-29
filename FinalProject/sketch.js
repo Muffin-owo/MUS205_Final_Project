@@ -24,7 +24,9 @@ let noteFrequencies = {
 //Number of time divisions
 const timeColumns = 32;
 const beatDuration = 0.25;
+let startTime = 0;
 let endTime = 0;
+
 
 //Check whether the melody is playing
 let melodyPlaying = false;
@@ -72,10 +74,13 @@ function draw() {
   noStroke();
   fill(255);
 
-  if (melodyPlaying && audioCtx.currentTime >= endTime) {
-      melodyPlaying = false;
+  //Draw the playback line
+  if (melodyPlaying) {
+      drawPlaybackLine();
+      if (melodyPlaying && audioCtx.currentTime >= endTime) {
+          melodyPlaying = false;
+    }
   }
-
 }
 
 function showStartScreen() {
@@ -243,7 +248,7 @@ function playMelody() {
   melodyPlaying = true;
 
   //Set the starting time
-  let startTime = audioCtx.currentTime + 0.1;
+  startTime = audioCtx.currentTime + 0.1;
   endTime = startTime + timeColumns * beatDuration;
 
 
@@ -270,10 +275,42 @@ function playMelody() {
   }
 }
 
+function drawPlaybackLine() {
+  let elapsedTime = audioCtx.currentTime - startTime;
+  let totalDuration = timeColumns * beatDuration;
+  let x = map(elapsedTime, 0, totalDuration, 0, width);
+  x = constrain(x, 0, width);
+
+  stroke(255);
+  line(x, 0, x, height);
+}
+
+
+function clearDrawing() {
+
+  if (melodyPlaying) return;
+
+  //Clear the drawing layer
+  drawingLayer.clear();
+
+  //Reset all notes
+  for (let col = 0; col < timeColumns; col++) {
+    for (let row = 0; row < notes.length; row++) {
+      musicGrid[col][row] = false;
+    }
+  }
+}
+
 function keyPressed() {
   //click space to play
   if (key == ' ' && isPlaying) {
     playMelody();
     return false;
   }
+
+  //press c to clear the drawing
+  if (key == 'c' || key == 'C') {
+    clearDrawing();
+  }
+
 }
