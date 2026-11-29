@@ -10,6 +10,8 @@ let eraserMode = false;
 //store the line user draw
 let drawingLayer;
 
+let menuBackground;
+
 // Notes from high to low
 let notes = [
   'C5', 'B4', 'A4', 'G4',
@@ -136,8 +138,17 @@ let masterGain = null;
 let volume = 0.1  ;
 const maxVolume = 1;
 
+
+function preload() {
+  menuBackground = loadImage('FinalProject\assets\background1.png');
+}
+
 function setup() {
   createCanvas(windowWidth, windowHeight);
+
+  loadImage('assets/background1.png', function(img) {
+      menuBackground = img;
+  });
 
   //create layer for user drawing
   drawingLayer = createGraphics(width, height);
@@ -152,7 +163,7 @@ function setup() {
 
     for (let row = 0; row < notes.length; row++) {
       musicGrid[col][row] = false;
-      instrumentGrid[col][row] = -1;
+      instrumentGrid[col][row] = [];
     }
   }
 }
@@ -223,6 +234,12 @@ function draw() {
 }
 
 function showStartScreen() {
+
+  if (menuBackground) {
+    image(menuBackground, 0, 0, width, height);
+  } else {
+    background(0);
+  }
 
   //Button for start the game
   noStroke();
@@ -417,7 +434,10 @@ function recordNote(x, y) {
       } else {
 
       musicGrid[col][row] = true;
-      instrumentGrid[col][row] = instrumentIndex;
+      if (!instrumentGrid[col][row].includes(instrumentIndex)) {
+
+          instrumentGrid[col][row].push(instrumentIndex);
+      }
 
       //for me to test the notes
       //console.log(col, "Note", notes[row]);
@@ -436,7 +456,7 @@ function eraseNote(col, row) {
 
   //Remove the note
   musicGrid[col][row] = false;
-  instrumentGrid[col][row] = -1;
+  instrumentGrid[col][row] = [];
 
   //Erase the drawing 
   drawingLayer.erase();
@@ -568,7 +588,6 @@ function playMelody() {
         continue;
       }
 
-      let selectedInstrument = instrumentGrid[col][row];
 
       //Calculate the starting time of the note
       let noteStart = startTime + col * beatDuration;
@@ -576,7 +595,11 @@ function playMelody() {
       //Calculate the duration of the note
       let duration = beatDuration;
 
-      playNote(row, noteStart, duration, selectedInstrument);
+      //Play every instrument in same cell
+      for (let i = 0; i < instrumentGrid[col][row].length; i++) {
+        let selectedInstrument = instrumentGrid[col][row][i];
+        playNote(row, noteStart, duration, selectedInstrument);
+      }
     }
   }
 }
@@ -603,7 +626,7 @@ function clearDrawing() {
   for (let col = 0; col < timeColumns; col++) {
     for (let row = 0; row < notes.length; row++) {
       musicGrid[col][row] = false;
-      instrumentGrid[col][row] = -1;
+      instrumentGrid[col][row] = [];
     }
   }
 }
@@ -668,6 +691,4 @@ function keyPressed() {
   if (key == 'm' || key == 'M') {
     instrumentIndex = (instrumentIndex + 1) % instrumentNames.length;
   } 
-
-  
 }
