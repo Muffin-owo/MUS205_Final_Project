@@ -50,6 +50,6 @@ https://p5js.org/examples/Animation-And-Variables-Drawing-Lines/
 
 #AI Disclosure
 
-https://chatgpt.com/share/6b0babfd-c8a8-83ea-a479-bbdbb4143490
+https://chatgpt.com/share/6b0c8155-6bc4-83ea-bc7f-07370c6c948d
 
 
