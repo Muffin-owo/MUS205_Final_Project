@@ -10,10 +10,29 @@ let notes = [
   'F4', 'E4', 'D4', 'C4'
 ];
 
-// Number of time divisions
+let noteFrequencies = {
+  C5: 523.25,
+  B4: 493.88,
+  A4: 440.00,
+  G4: 392.00,
+  F4: 349.23,
+  E4: 329.63,
+  D4: 293.66,
+  C4: 261.63
+};
+
+//Number of time divisions
 const timeColumns = 32;
+const beatDuration = 0.25;
+let endTime = 0;
+
+//Check whether the melody is playing
+let melodyPlaying = false;
 
 let musicGrid = [];
+
+let audioCtx = null;
+let masterGain = null;
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
@@ -32,7 +51,6 @@ function setup() {
       musicGrid[col][row] = false;
     }
   }
-
 }
 
 function draw() {
@@ -48,16 +66,21 @@ function draw() {
   // Display the musical sheet.
   drawMusicSheet();
 
-  //display the saved line  
+  //display the saved line
   image(drawingLayer, 0, 0);
 
   noStroke();
   fill(255);
+
+  if (melodyPlaying && audioCtx.currentTime >= endTime) {
+      melodyPlaying = false;
+  }
+
 }
 
 function showStartScreen() {
-   
-  //Button for start the game  
+
+  //Button for start the game
   noStroke();
   rectMode(CENTER);
   fill(51, 255, 51);
@@ -72,22 +95,23 @@ function showStartScreen() {
 
 function mousePressed() {
   //check the position is inside the button
-  const clickedButton = 
+  const clickedButton =
     abs(mouseX - width / 2) <= 85 &&
     abs(mouseY - height / 2) <= 22;
 
   if (!isPlaying && clickedButton) {
     isPlaying = true;
+    ensureAudio();
   }
 }
 
 function mouseDragged() {
-  
+
   if (!isPlaying) return;
 
   //pick a hue from 0 to 359
   const hue = ((mouseX - mouseY) % 360 + 360) % 360;
-  
+
   drawingLayer.stroke(hue, 90, 90);
   drawingLayer.line(pmouseX, pmouseY, mouseX, mouseY);
 
@@ -103,9 +127,9 @@ function mouseDragged() {
     //Calculate intermediate position between two values
     let x = lerp(pmouseX, mouseX, i / steps);
     let y = lerp(pmouseY, mouseY, i / steps);
-    recordNote(mouseX, mouseY);
-  }
 
+    recordNote(x, y);
+  }
 }
 
 function drawMusicSheet() {
@@ -113,7 +137,7 @@ function drawMusicSheet() {
   // Calculate the height of each musical note row
   let rowHeight = height / notes.length;
 
-  // Calculate the width of each time 
+  // Calculate the width of each time
   let columnWidth = width / timeColumns;
 
   strokeWeight(1);
@@ -125,7 +149,7 @@ function drawMusicSheet() {
     line(0, y, width, y);
   }
 
-  // Draw vertical lines 
+  // Draw vertical lines
   for (let col = 0; col <= timeColumns; col++) {
     let x = col * columnWidth;
     line(x, 0, x, height);
@@ -156,9 +180,100 @@ function recordNote(x, y) {
 
   // Check whether the position inside the grid
   if (col >= 0 && col < timeColumns && row >= 0 && row < notes.length){
-      musicGrid[col][row] = true;
+    musicGrid[col][row] = true;
 
-      //for me to test the notes
-      console.log(col, "Note", notes[row]);
+    //for me to test the notes
+    console.log(col, "Note", notes[row]);
+  }
+}
+
+//Ensure audio context + master gain
+//Audio setup
+//Copy from the Game-Of-Life code
+function ensureAudio() {
+  if (audioCtx) {
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    return;
+  }
+
+  const AC = window.AudioContext || window.webkitAudioContext;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.03;
+  masterGain.connect(audioCtx.destination);
+}
+
+//Convert selected the notes to frequency
+function getFrequency(row) {
+  let note = notes[row];
+
+  return noteFrequencies[note];
+}
+
+function playNote(row, startTime, duration) {
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  //Set the type of the music
+  //https://developer.mozilla.org/en-US/docs/Web/API/OscillatorNode/type
+  osc.type = 'triangle';
+
+  //Set the frequency
+  osc.frequency.value = getFrequency(row);
+
+  //Set the Volume
+  gain.gain.value = 0.5;
+  osc.connect(gain);
+  gain.connect(masterGain);
+
+  // Start and stop
+  osc.start(startTime);
+  osc.stop(startTime + duration);
+}
+
+function playMelody() {
+
+  if (!isPlaying || melodyPlaying) return;
+
+  ensureAudio();
+
+  melodyPlaying = true;
+
+  //Set the starting time
+  let startTime = audioCtx.currentTime + 0.1;
+  endTime = startTime + timeColumns * beatDuration;
+
+
+  for (let row = 0; row < notes.length; row++) {
+    let col = 0;
+    while (col < timeColumns) {
+
+      //Skip the empty 
+      if (musicGrid[col][row] == false) {
+        col++;
+        continue;
+      }
+      let startColumn = col;
+      while (col < timeColumns && musicGrid[col][row]) {
+        col++;
+      }
+      //Calculate the starting time of the note
+      let noteStart = startTime + startColumn * beatDuration;
+      //Calculate the duration of the note
+      let duration = (col - startColumn) * beatDuration;
+
+      playNote(row, noteStart, duration);
+    }
+  }
+}
+
+function keyPressed() {
+  //click space to play
+  if (key == ' ' && isPlaying) {
+    playMelody();
+    return false;
   }
 }
